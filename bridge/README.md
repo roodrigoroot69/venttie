@@ -62,9 +62,12 @@ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command"
 
 - **Gate scope** — currently `"*"` gates *every* tool (chatty). To gate only
   mutating tools, change the `PreToolUse` matcher to `"Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"`.
-- **Pet answer window** — the pet auto-denies after 30 s (`PermissionManager` in
-  `state/PetViewModel.kt` / `permissions/PermissionManager.kt`). Raise it there and
-  keep the hook `timeout` above it (currently 300 s).
+- **Pet answer window** — the pet auto-denies after 30 s (`PermissionManager`).
+  The **Auto-No** toggle in Ajustes disables that deadline: the prompt then waits
+  for the human indefinitely *on the pet side*. The hook's `timeout` (300 s) and
+  this script's `PERMISSION_TIMEOUT` (300 s) remain the outer bound — an
+  unanswered prompt past 5 min fails **open** to Claude Code's normal permission
+  flow (never a silent allow, never a hang).
 
 ## Rollback
 

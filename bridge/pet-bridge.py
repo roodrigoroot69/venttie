@@ -133,14 +133,21 @@ class WS:
             pass
 
 
+# The user must see EXACTLY what they approve (S.2): a silently truncated
+# command can hide a malicious tail behind the ellipsis. Only beyond this
+# (generous) bound do we cut — and then with an explicit, visible marker.
+MESSAGE_MAX_CHARS = 4000
+
+
 def permission_message(tool_name, tool_input):
-    """Build a short, human-friendly Spanish prompt from the tool call."""
+    """Build the Spanish prompt from the tool call — verbatim, never silently cut."""
     ti = tool_input or {}
     if tool_name == "Bash":
-        cmd = str(ti.get("command", "")).strip().replace("\n", " ")
-        if len(cmd) > 80:
-            cmd = cmd[:77] + "…"
-        return f"Ejecutar: {cmd}"
+        cmd = str(ti.get("command", "")).strip()
+        if len(cmd) > MESSAGE_MAX_CHARS:
+            omitted = len(cmd) - MESSAGE_MAX_CHARS
+            cmd = f"{cmd[:MESSAGE_MAX_CHARS]}\n… [+{omitted} caracteres omitidos]"
+        return f"Ejecutar:\n{cmd}"
     if tool_name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         return f"Modificar {ti.get('file_path', '?')}?"
     if tool_name == "Read":

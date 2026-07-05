@@ -118,12 +118,17 @@ class SoundPlayer {
 
     private fun playSamples(samples: ByteArray) {
         val line = AudioSystem.getSourceDataLine(format)
-        line.open(format)
-        line.start()
-        line.write(samples, 0, samples.size)
-        line.drain()
-        line.stop()
-        line.close()
+        // Mixer lines are a finite native resource: close on EVERY path, or
+        // repeated failures eventually kill all sound for the process (audit #7).
+        try {
+            line.open(format)
+            line.start()
+            line.write(samples, 0, samples.size)
+            line.drain()
+            line.stop()
+        } finally {
+            line.close()
+        }
     }
 
     // --- user file playback ---------------------------------------------------
@@ -134,18 +139,21 @@ class SoundPlayer {
             val fmt = ais.format
             val info = DataLine.Info(SourceDataLine::class.java, fmt)
             val line = AudioSystem.getLine(info) as SourceDataLine
-            line.open(fmt)
-            applyGain(line, volume)
-            line.start()
-            val buf = ByteArray(8192)
-            var read = ais.read(buf)
-            while (read != -1) {
-                line.write(buf, 0, read)
-                read = ais.read(buf)
+            try {
+                line.open(fmt)
+                applyGain(line, volume)
+                line.start()
+                val buf = ByteArray(8192)
+                var read = ais.read(buf)
+                while (read != -1) {
+                    line.write(buf, 0, read)
+                    read = ais.read(buf)
+                }
+                line.drain()
+                line.stop()
+            } finally {
+                line.close()
             }
-            line.drain()
-            line.stop()
-            line.close()
         }
     }
 

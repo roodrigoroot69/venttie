@@ -1,6 +1,7 @@
 package ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
@@ -33,10 +34,11 @@ fun BubbleView(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.widthIn(max = 220.dp),
-        color = Color(0xF2, 0xF4, 0xF8),
+        modifier = modifier
+            .widthIn(max = 220.dp)
+            .border(1.5.dp, ShellEdge, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+        color = Shell,
         shadowElevation = 6.dp,
-        tonalElevation = 2.dp,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
     ) {
         when (bubble) {
@@ -45,8 +47,9 @@ fun BubbleView(
                 modifier = Modifier
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .clickableNoRipple(onDismiss),
-                color = Color(0x22, 0x22, 0x22),
+                color = Ink,
                 fontSize = 13.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
 

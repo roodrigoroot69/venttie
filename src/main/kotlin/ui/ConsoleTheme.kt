@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -249,6 +251,109 @@ internal fun PrimaryButton3D(label: String, onClick: () -> Unit) {
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
+        )
+    }
+}
+
+/** The context-menu shell: cream gradient card with the warm console edge. */
+@Composable
+internal fun ConsoleMenu(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .shadow(12.dp, shape, clip = false)
+            .clip(shape)
+            .background(Brush.verticalGradient(0f to ShellHi, 1f to Shell))
+            .border(1.5.dp, ShellEdge, shape)
+            .padding(vertical = 7.dp),
+        content = content,
+    )
+}
+
+/**
+ * Context-menu row in the console identity: icon + bold label, tangerine on
+ * hover (danger items hover red — the "this one is different" signal).
+ */
+@Composable
+internal fun ConsoleMenuItem(
+    icon: String,
+    label: String,
+    onClick: () -> Unit,
+    danger: Boolean = false,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val bg = when {
+        hovered && danger -> Danger
+        hovered -> Tangerine
+        else -> Color.Transparent
+    }
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 7.dp)
+            .widthIn(min = 182.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(bg)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(icon, fontSize = 14.sp, modifier = Modifier.width(20.dp))
+        Spacer(Modifier.width(9.dp))
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (hovered) Color.White else Ink)
+    }
+}
+
+/** Thin warm separator between menu groups. */
+@Composable
+internal fun ConsoleMenuDivider() {
+    Box(
+        Modifier
+            .padding(horizontal = 11.dp, vertical = 5.dp)
+            .fillMaxWidth()
+            .height(1.5.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(ShellLine),
+    )
+}
+
+/**
+ * Console pill switch: grape track when on, dim cream when off, with the same
+ * tangerine orb as the slider thumb sliding between ends.
+ */
+@Composable
+internal fun ConsoleToggle(checked: Boolean, onToggle: (Boolean) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val thumbX by animateDpAsState(if (checked) 22.dp else 2.dp, tween(120), label = "toggle")
+    val shape = RoundedCornerShape(999.dp)
+    Box(
+        modifier = Modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(shape)
+            .background(if (checked) Grape else TrackDim)
+            .border(1.5.dp, if (hovered) Tangerine else ShellEdge, shape)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null) { onToggle(!checked) },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .offset(x = thumbX)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        0f to Color.White,
+                        0.2f to Color.White,
+                        0.55f to Tangerine,
+                        1f to TangerineDeep,
+                        center = Offset(7f, 6f),
+                        radius = 26f,
+                    ),
+                )
+                .border(2.dp, Color.White, CircleShape),
         )
     }
 }

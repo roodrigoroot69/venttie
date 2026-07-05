@@ -33,6 +33,11 @@ data class PersistedConfig(
     val errorSound: SoundChoice = CueEvent.ERROR.defaultChoice(),
     /** Active pet character id; defaults to the Blob so old configs load unchanged. */
     val character: String = "blob",
+    /**
+     * Whether an unanswered permission prompt auto-denies after the timeout.
+     * Defaults ON (fail-closed) so old configs keep the secure behavior.
+     */
+    val autoDenyEnabled: Boolean = true,
 ) {
     /** The three choices keyed by event, for the UI/VM. */
     fun sounds(): Map<CueEvent, SoundChoice> = mapOf(

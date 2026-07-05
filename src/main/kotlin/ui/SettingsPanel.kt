@@ -85,6 +85,7 @@ fun SettingsPanel(
     onPreview: (CueEvent) -> Unit,
     onDismissNotice: () -> Unit,
     onOpenPicker: () -> Unit,
+    onAutoDeny: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     // Preview reactions (D4): remember which event was tested, bump a nonce so
@@ -135,6 +136,13 @@ fun SettingsPanel(
                 SliderRow(volCap, "📢") {
                     ConsoleSlider(ui.volume, 0f..1f, onVolume, Modifier.weight(1f))
                 }
+                Spacer(Modifier.height(12.dp))
+
+                HorizontalDivider(thickness = 2.dp, color = ShellLine)
+                Spacer(Modifier.height(10.dp))
+                MonoLabel("Permisos")
+                Spacer(Modifier.height(8.dp))
+                AutoDenyRow(enabled = ui.autoDenyEnabled, onToggle = onAutoDeny)
                 Spacer(Modifier.height(12.dp))
 
                 HorizontalDivider(thickness = 2.dp, color = ShellLine)
@@ -288,6 +296,25 @@ private fun PetScreen(scale: Float, character: PetCharacter, reactEvent: CueEven
                 color = Color(0xFF3F6B3F),
             )
         }
+    }
+}
+
+/** The Auto-No switch: deny unanswered permission prompts after 30 s (fail-closed). */
+@Composable
+private fun AutoDenyRow(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("🛡", fontSize = 15.sp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Auto-No (30 s)", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            Text(
+                "Si está apagado, la pregunta espera hasta que respondas.",
+                fontSize = 11.sp,
+                color = InkSoft,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        ConsoleToggle(checked = enabled, onToggle = onToggle)
     }
 }
 

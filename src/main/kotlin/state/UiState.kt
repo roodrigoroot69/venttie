@@ -23,6 +23,8 @@ data class UiState(
     val character: PetCharacter = PetCharacter.BLOB,
     /** The idle-time activity currently playing, or null (only ever set in IDLE). */
     val idleActivity: IdleActivity? = null,
+    /** Auto-deny unanswered permission prompts after the timeout (fail-closed). */
+    val autoDenyEnabled: Boolean = true,
     /** Whether the settings panel window is open. */
     val settingsOpen: Boolean = false,
     /** Whether the pet-picker (character gallery) window is open. */

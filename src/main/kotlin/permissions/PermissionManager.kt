@@ -14,19 +14,25 @@ import kotlin.time.Duration.Companion.seconds
  * awaiting coroutine lives in the session scope, so if the agent disconnects the
  * scope is cancelled and `await()` unwinds without anyone sending on a dead socket.
  */
-class PermissionManager(private val timeout: Duration = 30.seconds) {
+class PermissionManager(private val timeout: Duration = DEFAULT_TIMEOUT_SECONDS.seconds) {
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
 
     /**
-     * Suspends until the user decides or [timeout] elapses. Returns the decision;
-     * a timeout defaults to deny (false). Always removes its own registry entry.
+     * Suspends until the user decides or [timeout] elapses (default deny). A null
+     * [timeout] waits indefinitely — the "Auto-No off" mode; session cancellation
+     * still unwinds the wait, so a dead agent never leaves a zombie prompt.
+     * Always removes its own registry entry.
      */
-    suspend fun await(requestId: String): Boolean {
+    suspend fun await(requestId: String, timeout: Duration? = this.timeout): Boolean {
         val deferred = CompletableDeferred<Boolean>()
         pending[requestId] = deferred
         return try {
-            withTimeoutOrNull(timeout) { deferred.await() } ?: false
+            if (timeout == null) {
+                deferred.await()
+            } else {
+                withTimeoutOrNull(timeout) { deferred.await() } ?: false
+            }
         } finally {
             pending.remove(requestId)
         }
@@ -39,4 +45,9 @@ class PermissionManager(private val timeout: Duration = 30.seconds) {
 
     /** True while at least one request is outstanding (used by tests/diagnostics). */
     fun hasPending(): Boolean = pending.isNotEmpty()
+
+    companion object {
+        /** Single source of truth for the Auto-No deadline (UI countdown reads it too). */
+        const val DEFAULT_TIMEOUT_SECONDS = 30
+    }
 }

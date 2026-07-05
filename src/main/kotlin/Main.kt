@@ -1,9 +1,6 @@
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +11,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import io.github.oshai.kotlinlogging.KotlinLogging
 import net.WsServer
 import permissions.PermissionManager
@@ -45,6 +48,9 @@ import state.PetViewModel
 import state.SoundChoice
 import state.UiState
 import ui.BubbleView
+import ui.ConsoleMenu
+import ui.ConsoleMenuDivider
+import ui.ConsoleMenuItem
 import ui.PermissionPrompt
 import ui.PetPicker
 import ui.PetSprite
@@ -61,6 +67,8 @@ private const val WINDOW_TITLE = "Pet Assistant"
 private val BASE_SIZE = 220.dp
 /** Idle-walk stepping interval; speed is ~40 px/s (add-idle-animations D2). */
 private const val WALK_TICK_MS = 16L
+/** Context-menu window width in AWT points (used to flip sides at screen edges). */
+private const val MENU_WINDOW_WIDTH = 230
 private val log = KotlinLogging.logger {}
 
 fun main() = application {
@@ -79,6 +87,7 @@ fun main() = application {
             initialVolume = loaded.volume,
             initialSounds = loaded.sounds(),
             initialCharacter = PetCharacter.fromId(loaded.character),
+            initialAutoDeny = loaded.autoDenyEnabled,
             activitiesFor = Sprites::availableActivities,
         )
     }
@@ -86,6 +95,11 @@ fun main() = application {
     LaunchedEffect(Unit) { server.start() }
 
     val ui by vm.uiState.collectAsState()
+
+    // Where the right-click context menu should appear (screen coords), or null
+    // when closed. Lives at application level because the menu is its own window:
+    // rendering it as an in-window popup clipped it against the tiny pet window.
+    var menuAt by remember { mutableStateOf<Point?>(null) }
 
     val windowState = rememberWindowState(
         size = DpSize(BASE_SIZE * loaded.scale, BASE_SIZE * loaded.scale),
@@ -112,6 +126,7 @@ fun main() = application {
                 vm.setNotice("Formato no compatible: usa WAV/AIFF/AU.")
             }
         }
+        dialog.dispose()
     }
 
     Window(
@@ -124,19 +139,23 @@ fun main() = application {
         resizable = false,
         visible = ui.visible,
     ) {
-        var menuOpen by remember { mutableStateOf(false) }
         var walkMirrored by remember { mutableStateOf(false) }
 
         // When every auxiliary window (settings, picker, permission prompt) has
         // closed, bring the pet window back to front and re-focus it — macOS does
         // not re-activate an undecorated transparent window on its own, which left
-        // drag and the context-menu popup dead after closing Ajustes.
-        LaunchedEffect(ui.settingsOpen, ui.petPickerOpen, ui.bubble) {
-            val auxOpen = ui.settingsOpen || ui.petPickerOpen || ui.bubble is Bubble.Permission
-            if (!auxOpen && window.isShowing) {
-                window.toFront()
-                window.requestFocus()
-            }
+        // drag and the context-menu popup dead after closing Ajustes. Keyed on the
+        // aux-open TRANSITION only: keying on ui.bubble made every Info bubble
+        // steal focus from whatever app the user was typing in (D.3).
+        LaunchedEffect(Unit) {
+            snapshotFlow { ui.settingsOpen || ui.petPickerOpen || ui.bubble is Bubble.Permission || menuAt != null }
+                .filter { auxOpen -> !auxOpen }
+                .collect {
+                    if (window.isShowing) {
+                        window.toFront()
+                        window.requestFocus()
+                    }
+                }
         }
 
         // Drag-to-move via AWT listeners with grab-offset (design D6): the offset
@@ -222,7 +241,7 @@ fun main() = application {
 
         // Persist scale/volume/sound changes (position is saved on drag end).
         LaunchedEffect(Unit) {
-            snapshotFlow { listOf(ui.scale, ui.volume, ui.sounds, ui.character) }.collect {
+            snapshotFlow { listOf(ui.scale, ui.volume, ui.sounds, ui.character, ui.autoDenyEnabled) }.collect {
                 appConfig.save(currentConfig(window.location, ui))
             }
         }
@@ -242,10 +261,15 @@ fun main() = application {
             modifier = Modifier
                 .fillMaxSize()
                 .petContextMenu {
-                    // Focus the pet window first so the menu popup (focusable)
-                    // doesn't dismiss itself on open when another window was key.
-                    window.requestFocus()
-                    menuOpen = true
+                    // Open the menu window beside the pet; flip to the left side
+                    // when the pet sits at the screen's right edge.
+                    val bounds = window.graphicsConfiguration?.bounds
+                    val x = if (bounds != null && window.x + window.width + MENU_WINDOW_WIDTH > bounds.x + bounds.width) {
+                        window.x - MENU_WINDOW_WIDTH
+                    } else {
+                        window.x + window.width - 12
+                    }
+                    menuAt = Point(x, window.y + 16)
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -268,20 +292,62 @@ fun main() = application {
                 )
             }
 
-            // Right-click context menu, anchored near the sprite.
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("Ajustes…") },
-                    onClick = { menuOpen = false; vm.openSettings() },
-                )
-                DropdownMenuItem(
-                    text = { Text(if (ui.visible) "Ocultar" else "Mostrar") },
-                    onClick = { menuOpen = false; vm.setVisible(!ui.visible) },
-                )
-                DropdownMenuItem(
-                    text = { Text("Salir") },
-                    onClick = { menuOpen = false; server.stop(); exitApplication() },
-                )
+        }
+    }
+
+    // Right-click context menu — its own transparent window beside the pet
+    // (console identity, mockups/pet-context-menu.html). A window instead of an
+    // in-window popup: popups clip against the tiny pet window ("Salir" was cut
+    // off). Hidden, never disposed (same macOS teardown bug as the others).
+    run {
+        val menuState = rememberWindowState(
+            size = DpSize(MENU_WINDOW_WIDTH.dp, 190.dp),
+            position = WindowPosition(0.dp, 0.dp),
+        )
+        Window(
+            onCloseRequest = { menuAt = null },
+            state = menuState,
+            visible = menuAt != null,
+            title = "Pip · Menú",
+            undecorated = true,
+            transparent = true,
+            alwaysOnTop = true,
+            resizable = false,
+            onKeyEvent = onEscape { menuAt = null },
+        ) {
+            LaunchedEffect(menuAt) {
+                menuAt?.let {
+                    menuState.position = WindowPosition(it.x.dp, it.y.dp)
+                    window.toFront()
+                    window.requestFocus()
+                }
+            }
+            // Click anywhere else -> the menu loses focus -> dismiss.
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                val listener = object : java.awt.event.WindowAdapter() {
+                    override fun windowLostFocus(e: java.awt.event.WindowEvent) {
+                        menuAt = null
+                    }
+                }
+                window.addWindowFocusListener(listener)
+                onDispose { window.removeWindowFocusListener(listener) }
+            }
+            Box(Modifier.fillMaxSize().padding(12.dp)) {
+                ConsoleMenu {
+                    ConsoleMenuItem("⚙️", "Ajustes…", onClick = { menuAt = null; vm.openSettings() })
+                    ConsoleMenuItem(
+                        "🌙",
+                        if (ui.visible) "Ocultar" else "Mostrar",
+                        onClick = { menuAt = null; vm.setVisible(!ui.visible) },
+                    )
+                    ConsoleMenuDivider()
+                    ConsoleMenuItem(
+                        "⏻",
+                        "Salir",
+                        danger = true,
+                        onClick = { server.stop(); exitApplication() },
+                    )
+                }
             }
         }
     }
@@ -293,7 +359,7 @@ fun main() = application {
     // disposed while ignoresMouseEvents=false). Toggling visibility avoids the
     // native teardown entirely.
     run {
-        val settingsState = rememberWindowState(size = DpSize(440.dp, 720.dp))
+        val settingsState = rememberWindowState(size = DpSize(440.dp, 760.dp))
         Window(
             onCloseRequest = { vm.closeSettings() },
             state = settingsState,
@@ -301,6 +367,7 @@ fun main() = application {
             title = "Ajustes — $WINDOW_TITLE",
             alwaysOnTop = true,
             resizable = false,
+            onKeyEvent = onEscape { vm.closeSettings() },
         ) {
             SettingsPanel(
                 ui = ui,
@@ -312,6 +379,7 @@ fun main() = application {
                 onPreview = vm::preview,
                 onDismissNotice = { vm.setNotice(null) },
                 onOpenPicker = { vm.openPicker() },
+                onAutoDeny = vm::setAutoDeny,
                 onClose = { vm.closeSettings() },
             )
         }
@@ -328,6 +396,7 @@ fun main() = application {
             title = "Pip · Mascota",
             alwaysOnTop = true,
             resizable = false,
+            onKeyEvent = onEscape { vm.closePicker() },
         ) {
             PetPicker(
                 current = ui.character,
@@ -344,7 +413,7 @@ fun main() = application {
     run {
         val perm = ui.bubble as? Bubble.Permission
         val permState = rememberWindowState(
-            size = DpSize(420.dp, 250.dp),
+            size = DpSize(440.dp, 330.dp),
             position = WindowPosition(Alignment.Center),
         )
         Window(
@@ -354,12 +423,14 @@ fun main() = application {
             title = "Pip · Permiso",
             alwaysOnTop = true,
             resizable = false,
+            onKeyEvent = onEscape { perm?.let { vm.resolvePermission(it.requestId, false) } },
         ) {
             if (perm != null) {
                 PermissionPrompt(
                     message = perm.text,
                     onYes = { vm.resolvePermission(perm.requestId, true) },
                     onNo = { vm.resolvePermission(perm.requestId, false) },
+                    timeoutSeconds = if (ui.autoDenyEnabled) PermissionManager.DEFAULT_TIMEOUT_SECONDS else null,
                 )
             }
         }
@@ -376,9 +447,25 @@ fun main() = application {
     )
 }
 
+/** Escape-to-close handler for auxiliary windows (D.4). */
+private fun onEscape(close: () -> Unit): (KeyEvent) -> Boolean = { event ->
+    if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
+        close()
+        true
+    } else {
+        false
+    }
+}
+
 private fun currentConfig(pos: Point, ui: UiState) =
-    PersistedConfig(x = pos.x, y = pos.y, scale = ui.scale, volume = ui.volume, character = ui.character.id)
-        .withSounds(ui.sounds)
+    PersistedConfig(
+        x = pos.x,
+        y = pos.y,
+        scale = ui.scale,
+        volume = ui.volume,
+        character = ui.character.id,
+        autoDenyEnabled = ui.autoDenyEnabled,
+    ).withSounds(ui.sounds)
 
 /**
  * Open the context menu on a secondary (right) button press, independent of the

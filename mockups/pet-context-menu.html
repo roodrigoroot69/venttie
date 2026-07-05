@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Pet Assistant — Menú contextual (propuesta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wghtght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #211E2E;
+    --shell: #FBEFD8;
+    --shell-hi: #FFF7E7;
+    --shell-edge: #E7C79C;
+    --shell-line: #ECDCBC;
+    --ink: #40374A;
+    --ink-soft: #8A7F97;
+    --tangerine: #FF784E;
+    --grape: #6C5CE7;
+    --danger: #FF5D6C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Nunito", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(700px 420px at 78% -10%, #34304a 0%, transparent 60%),
+      radial-gradient(560px 380px at 8% 110%, #2f2842 0%, transparent 55%),
+      var(--bg);
+    display: grid; place-items: center;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.045) 1.4px, transparent 1.4px);
+    background-size: 26px 26px; pointer-events: none;
+  }
+  .caption {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    font-family: "DM Mono", monospace; font-size: 12px; letter-spacing: 0.08em; color: #8f86a8;
+    text-align: center;
+  }
+  .stage { display: flex; align-items: center; gap: 90px; }
+  .scene { display: flex; align-items: flex-start; gap: 14px; position: relative; }
+  .scene .label {
+    position: absolute; top: -34px; left: 0;
+    font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: 0.14em;
+    color: #8f86a8; text-transform: uppercase;
+  }
+  .pet { width: 130px; filter: drop-shadow(0 16px 20px rgba(0,0,0,0.45)); }
+
+  /* ---------- the proposed console context menu ---------- */
+  .menu {
+    min-width: 196px;
+    background: linear-gradient(180deg, var(--shell-hi) 0%, var(--shell) 100%);
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 14px;
+    padding: 7px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.45), inset 0 1px 0 #fff;
+    animation: pop 0.14s ease-out;
+  }
+  @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .menu button {
+    all: unset;
+    display: flex; align-items: center; gap: 11px;
+    width: 100%; box-sizing: border-box;
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-family: "Nunito", sans-serif;
+    font-weight: 700; font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .menu button .ico { width: 18px; text-align: center; font-size: 15px; }
+  .menu button:hover, .menu button.demo-hover { background: var(--tangerine); color: #fff; }
+  .menu button.danger:hover, .menu button.danger.demo-hover { background: var(--danger); color: #fff; }
+  .menu .sep { height: 1.5px; background: var(--shell-line); margin: 6px 4px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="caption">Propuesta — menú contextual del clic derecho (izquierda: reposo · derecha: con hover)</div>
+
+<div class="stage">
+  <div class="scene">
+    <span class="label">Reposo</span>
+    <img class="pet" src="../src/main/resources/pets/corgi/idle.png" alt="Pip" />
+    <div class="menu">
+      <button><span class="ico">⚙️</span> Ajustes…</button>
+      <button><span class="ico">🌙</span> Ocultar</button>
+      <div class="sep"></div>
+      <button class="danger"><span class="ico">⏻</span> Salir</button>
+    </div>
+  </div>
+
+  <div class="scene">
+    <span class="label">Hover</span>
+    <img class="pet" src="../src/main/resources/pets/corgi/alert.png" alt="Pip" />
+    <div class="menu">
+      <button class="demo-hover"><span class="ico">⚙️</span> Ajustes…</button>
+      <button><span class="ico">🌙</span> Ocultar</button>
+      <div class="sep"></div>
+      <button class="danger demo-hover"><span class="ico">⏻</span> Salir</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

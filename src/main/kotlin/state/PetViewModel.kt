@@ -18,6 +18,7 @@ import kotlin.random.Random
 import net.AgentEvent
 import net.PetMessage
 import permissions.PermissionManager
+import kotlin.time.Duration.Companion.seconds
 
 private val log = KotlinLogging.logger {}
 
@@ -35,11 +36,18 @@ class PetViewModel(
     initialVolume: Float = 0.7f,
     initialSounds: Map<CueEvent, SoundChoice> = CueEvent.entries.associateWith { it.defaultChoice() },
     initialCharacter: PetCharacter = PetCharacter.BLOB,
+    initialAutoDeny: Boolean = true,
     /** Which idle activities a character has art for (injected so state/ stays UI-free). */
     private val activitiesFor: (PetCharacter) -> Set<IdleActivity> = { emptySet() },
 ) {
     private val _uiState = MutableStateFlow(
-        UiState(scale = initialScale, volume = initialVolume, sounds = initialSounds, character = initialCharacter),
+        UiState(
+            scale = initialScale,
+            volume = initialVolume,
+            sounds = initialSounds,
+            character = initialCharacter,
+            autoDenyEnabled = initialAutoDeny,
+        ),
     )
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
@@ -99,8 +107,14 @@ class PetViewModel(
         }
         playSound(PetState.ALERT)
 
-        // Suspends until the user clicks or the timeout denies (default-deny).
-        val granted = permissions.await(req.requestId)
+        // Suspends until the user clicks or — with Auto-No enabled — the timeout
+        // denies (fail-closed). Auto-No off waits for the human indefinitely.
+        val timeout = if (_uiState.value.autoDenyEnabled) {
+            PermissionManager.DEFAULT_TIMEOUT_SECONDS.seconds
+        } else {
+            null
+        }
+        val granted = permissions.await(req.requestId, timeout)
 
         try {
             send(PetMessage.PermissionResponse(req.requestId, granted))
@@ -135,6 +149,9 @@ class PetViewModel(
 
     fun setScale(scale: Float) = _uiState.update { it.copy(scale = scale.coerceIn(0.3f, 4.0f)) }
     fun setVolume(volume: Float) = _uiState.update { it.copy(volume = volume.coerceIn(0f, 1f)) }
+
+    /** Toggle the fail-closed Auto-No on unanswered permission prompts. */
+    fun setAutoDeny(enabled: Boolean) = _uiState.update { it.copy(autoDenyEnabled = enabled) }
     fun setVisible(visible: Boolean) = _uiState.update { it.copy(visible = visible) }
 
     fun openSettings() = _uiState.update { it.copy(settingsOpen = true, notice = null) }

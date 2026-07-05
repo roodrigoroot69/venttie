@@ -15,7 +15,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import platform.Platform
 import state.PetViewModel
 import java.io.File
@@ -37,7 +36,7 @@ class WsServer(
     private var server: io.ktor.server.engine.EmbeddedServer<*, *>? = null
 
     /** Starts the server, binding [preferredPort] or an ephemeral port if taken. */
-    fun start() {
+    suspend fun start() {
         val engine = try {
             embeddedServer(CIO, port = preferredPort, host = LOOPBACK) { petModule(vm) }.start(wait = false)
         } catch (t: Throwable) {
@@ -46,17 +45,29 @@ class WsServer(
         }
         server = engine
         advertisePort(engine)
+        // Best-effort retraction even on SIGTERM/kill — exits that bypass stop()
+        // are exactly how stale port files happen (S.1's attack surface).
+        Runtime.getRuntime().addShutdownHook(
+            Thread { runCatching { File(configDir, "port").delete() } },
+        )
     }
 
     fun stop() {
         runCatching { server?.stop(gracePeriodMillis = 200, timeoutMillis = 1000) }
         server = null
+        // Retract the advertisement: a stale port file makes bridges dial a dead
+        // (or worse, reused-by-another-process) port on every hook (audit #14 / S.1).
+        runCatching { File(configDir, "port").delete() }
     }
 
-    /** Write the effective port where the agent can discover it (design D8). */
-    private fun advertisePort(engine: io.ktor.server.engine.EmbeddedServer<*, *>) {
+    /**
+     * Write the effective port where the agent can discover it (design D8).
+     * Suspends (instead of runBlocking) so the caller's coroutine — the Compose
+     * UI in practice — is never blocked while the socket binds (audit #14).
+     */
+    private suspend fun advertisePort(engine: io.ktor.server.engine.EmbeddedServer<*, *>) {
         runCatching {
-            val port = runBlocking { engine.engine.resolvedConnectors().first().port }
+            val port = engine.engine.resolvedConnectors().first().port
             File(configDir, "port").writeText(port.toString())
             log.info { "Pet listening on ws://$LOOPBACK:$port$PATH" }
         }.onFailure { log.warn { "Could not advertise port: ${it.message}" } }
