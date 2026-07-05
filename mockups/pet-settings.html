@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pet Assistant — Settings mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #211E2E;
+    --bg-2: #2C2740;
+    --shell: #FBEFD8;
+    --shell-edge: #E7C79C;
+    --shell-line: #ECDCBC;
+    --screen: #E7F1E6;
+    --screen-edge: #C6DCC7;
+    --screen-scan: #D6E8D6;
+    --ink: #40374A;
+    --ink-soft: #8A7F97;
+    --tangerine: #FF784E;
+    --tangerine-deep: #E85F36;
+    --grape: #6C5CE7;
+    --grape-deep: #574BC2;
+    --grape-soft: #B7AEF0;
+    --mint: #37C98B;
+    --danger: #FF5D6C;
+    --blush: #FF9FB0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: "Nunito", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 700px at 78% -10%, #34304a 0%, transparent 60%),
+      radial-gradient(900px 600px at 8% 110%, #2f2842 0%, transparent 55%),
+      var(--bg);
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  /* faint dotted "desktop" texture */
+  .desk {
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.045) 1.4px, transparent 1.4px);
+    background-size: 26px 26px;
+    display: grid;
+    place-items: center;
+  }
+
+  /* ---------- the pet sitting on the desktop ---------- */
+  .pet-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    user-select: none;
+  }
+
+  .pet {
+    width: 128px;
+    height: 138px;
+    cursor: default;
+    filter: drop-shadow(0 18px 22px rgba(0,0,0,0.4));
+    animation: bob 3.4s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+  .pet:active { cursor: grabbing; }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50%      { transform: translateY(-9px) rotate(1deg); }
+  }
+
+  .hint {
+    font-family: "DM Mono", monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    color: #C9BEDC;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    padding: 8px 14px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.3s ease;
+  }
+  .hint b { color: #fff; font-weight: 500; }
+  .hint .mouse { font-size: 14px; }
+
+  /* ---------- right-click context menu ---------- */
+  .menu {
+    position: fixed;
+    z-index: 40;
+    min-width: 194px;
+    background: var(--shell);
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 14px;
+    padding: 7px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.45), inset 0 1px 0 #fff;
+    display: none;
+    transform-origin: top left;
+  }
+  .menu.open { display: block; animation: pop 0.14s ease-out; }
+
+  @keyframes pop {
+    from { transform: scale(0.9); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .menu button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .menu button .ico {
+    width: 18px; text-align: center; font-size: 15px;
+  }
+  .menu button:hover, .menu button:focus-visible {
+    background: var(--tangerine);
+    color: #fff;
+  }
+  .menu button.danger:hover, .menu button.danger:focus-visible { background: var(--danger); }
+  .menu .sep { height: 1.5px; background: var(--shell-line); margin: 6px 4px; border-radius: 2px; }
+  .menu .kbd {
+    margin-left: auto;
+    font-family: "DM Mono", monospace;
+    font-size: 11px;
+    opacity: 0.5;
+  }
+
+  /* ---------- the device / settings panel ---------- */
+  .scrim {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(20,17,30,0.5);
+    backdrop-filter: blur(3px);
+    display: none;
+    place-items: center;
+    padding: 24px;
+  }
+  .scrim.open { display: grid; animation: fade 0.2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .device {
+    width: min(430px, 100%);
+    background:
+      linear-gradient(180deg, #FFF7E7 0%, var(--shell) 42%, #F4E6C9 100%);
+    border: 2px solid var(--shell-edge);
+    border-radius: 30px;
+    padding: 16px 18px 20px;
+    box-shadow:
+      0 40px 80px rgba(0,0,0,0.5),
+      inset 0 2px 0 #fff,
+      inset 0 -6px 14px rgba(190,150,95,0.25);
+    animation: rise 0.28s cubic-bezier(.2,.9,.25,1.2);
+  }
+  @keyframes rise {
+    from { transform: translateY(16px) scale(0.96); opacity: 0; }
+    to   { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* title bar */
+  .titlebar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 2px 4px 12px;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; box-shadow: inset 0 -1px 1px rgba(0,0,0,0.18); }
+  .dots i:nth-child(1) { background: var(--danger); }
+  .dots i:nth-child(2) { background: #FFC24B; }
+  .dots i:nth-child(3) { background: var(--mint); }
+  .wordmark {
+    margin-left: 4px;
+    font-family: "DM Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .close {
+    all: unset; cursor: pointer;
+    margin-left: auto;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    color: var(--ink-soft);
+    font-size: 18px;
+    border: 1.5px solid transparent;
+  }
+  .close:hover, .close:focus-visible { background: #fff; color: var(--ink); border-color: var(--shell-line); }
+
+  /* screen */
+  .screen {
+    position: relative;
+    height: 172px;
+    border-radius: 20px;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 3px, rgba(140,180,140,0.10) 3px 4px),
+      radial-gradient(120% 100% at 50% 0%, #F1F8EF 0%, var(--screen) 70%);
+    border: 2px solid var(--screen-edge);
+    box-shadow: inset 0 3px 10px rgba(90,130,90,0.22), inset 0 -2px 0 #fff;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .screen::after { /* glossy sheen */
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(120deg, rgba(255,255,255,0.35) 0%, transparent 42%);
+    pointer-events: none;
+  }
+  .screen-pet {
+    width: 92px; height: 100px;
+    transform: scale(var(--pet-scale, 1));
+    transition: transform 0.12s ease-out;
+    animation: bob 3.4s ease-in-out infinite;
+    transform-origin: 50% 88%;
+    z-index: 1;
+  }
+  .screen-pet.happy { animation: happy 0.6s ease; }
+  .screen-pet.alert { animation: alert 0.5s ease; }
+  @keyframes happy {
+    0% { transform: scale(var(--pet-scale,1)); }
+    30% { transform: scale(calc(var(--pet-scale,1) * 1.18)) translateY(-10px); }
+    60% { transform: scale(calc(var(--pet-scale,1) * 0.94)); }
+    100% { transform: scale(var(--pet-scale,1)); }
+  }
+  @keyframes alert {
+    0%,100% { transform: scale(var(--pet-scale,1)) translateX(0); }
+    20% { transform: scale(var(--pet-scale,1)) translateX(-6px) rotate(-4deg); }
+    40% { transform: scale(var(--pet-scale,1)) translateX(6px) rotate(4deg); }
+    60% { transform: scale(var(--pet-scale,1)) translateX(-4px) rotate(-2deg); }
+    80% { transform: scale(var(--pet-scale,1)) translateX(4px); }
+  }
+  .readout {
+    position: absolute;
+    bottom: 10px;
+    left: 50%; transform: translateX(-50%);
+    font-family: "DM Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: #6E8B6E;
+    background: rgba(255,255,255,0.55);
+    padding: 3px 12px;
+    border-radius: 999px;
+    z-index: 2;
+    white-space: nowrap;
+  }
+  .readout b { color: #3f6b3f; }
+
+  /* controls area */
+  .panel { padding: 16px 4px 2px; }
+
+  .label {
+    font-family: "DM Mono", monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 9px;
+  }
+  .label .val {
+    margin-left: auto;
+    font-family: "Fredoka", sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .field { margin-bottom: 18px; }
+
+  /* sliders */
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-row .cap { font-size: 15px; width: 20px; text-align: center; color: var(--ink-soft); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 12px; margin: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--grape) var(--fill, 40%), #EBDFC4 var(--fill, 40%));
+    border: 1.5px solid var(--shell-edge);
+    box-shadow: inset 0 1px 3px rgba(120,90,40,0.2);
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 20%, var(--tangerine) 55%, var(--tangerine-deep) 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 4px 8px rgba(200,80,40,0.45);
+    cursor: grab;
+  }
+  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; }
+  input[type="range"]::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 20%, var(--tangerine) 55%, var(--tangerine-deep) 100%);
+    border: 2px solid #fff; box-shadow: 0 4px 8px rgba(200,80,40,0.45); cursor: grab;
+  }
+  input[type="range"]:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 3px; }
+
+  /* divider + sounds heading */
+  .rule { height: 2px; background: var(--shell-line); border-radius: 2px; margin: 4px 0 16px; }
+
+  /* sound rows */
+  .snd {
+    display: grid;
+    grid-template-columns: 108px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+  .snd .name {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 800; font-size: 13.5px; color: var(--ink);
+  }
+  .snd .name .chip {
+    width: 9px; height: 9px; border-radius: 50%;
+  }
+  .snd .name .chip.perm { background: var(--tangerine); }
+  .snd .name .chip.done { background: var(--mint); }
+  .snd .name .chip.err  { background: var(--danger); }
+
+  /* custom select */
+  .select { position: relative; }
+  .select > .trigger {
+    all: unset; box-sizing: border-box;
+    width: 100%;
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 11px;
+    background: #fff;
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 11px;
+    font-family: "Nunito", sans-serif; font-weight: 700; font-size: 13.5px;
+    color: var(--ink); cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(210,180,120,0.25);
+  }
+  .select > .trigger:hover { border-color: var(--tangerine); }
+  .select > .trigger:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 2px; }
+  .select > .trigger .cur { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .select > .trigger .caret { color: var(--ink-soft); font-size: 11px; transition: transform 0.15s ease; }
+  .select.open > .trigger .caret { transform: rotate(180deg); }
+  .select > .trigger .clear {
+    color: var(--ink-soft); font-size: 15px; line-height: 1;
+    padding: 0 2px; border-radius: 5px;
+  }
+  .select > .trigger .clear:hover { color: var(--danger); background: #FFE7E9; }
+  .select .file-tag { color: var(--grape-deep); }
+
+  .options {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    z-index: 10;
+    background: var(--shell);
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 18px 34px rgba(60,40,10,0.3);
+    display: none;
+  }
+  .select.open .options { display: block; animation: pop 0.13s ease-out; }
+  .options button {
+    all: unset; box-sizing: border-box;
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 8px 10px; border-radius: 8px;
+    font-weight: 700; font-size: 13.5px; color: var(--ink); cursor: pointer;
+  }
+  .options button:hover, .options button:focus-visible { background: var(--tangerine); color: #fff; }
+  .options button .tick { margin-left: auto; color: var(--mint); font-weight: 800; }
+  .options button:hover .tick { color: #fff; }
+  .options .sep { height: 1.5px; background: var(--shell-line); margin: 5px 3px; }
+  .options .upload { color: var(--grape-deep); }
+  .options .upload:hover { background: var(--grape); color: #fff; }
+
+  /* test button */
+  .test {
+    all: unset; cursor: pointer;
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #fff 0%, #FFE9DC 100%);
+    border: 1.5px solid var(--tangerine);
+    color: var(--tangerine-deep);
+    box-shadow: 0 4px 0 var(--tangerine-deep), inset 0 1px 0 #fff;
+    font-size: 15px;
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+  }
+  .test:hover { background: linear-gradient(180deg, #fff, #FFDCC9); }
+  .test:active, .test.playing {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--tangerine-deep), inset 0 1px 0 #fff;
+  }
+  .test:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 2px; }
+
+  /* footer */
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 0 2px; }
+  .foot .note {
+    font-family: "DM Mono", monospace; font-size: 11px; color: var(--ink-soft);
+  }
+  .primary {
+    all: unset; cursor: pointer;
+    margin-left: auto;
+    font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--grape) 0%, var(--grape-deep) 100%);
+    padding: 11px 26px; border-radius: 13px;
+    box-shadow: 0 5px 0 #453a9e, inset 0 1px 0 rgba(255,255,255,0.4);
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+  }
+  .primary:hover { filter: brightness(1.05); }
+  .primary:active { transform: translateY(4px); box-shadow: 0 1px 0 #453a9e; }
+  .primary:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 3px; }
+
+  .toast {
+    position: fixed; z-index: 60;
+    bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff;
+    font-weight: 700; font-size: 13.5px;
+    padding: 11px 20px; border-radius: 12px;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast b { color: var(--grape-soft); }
+
+  @media (max-width: 460px) {
+    .snd { grid-template-columns: 1fr auto; }
+    .snd .name { grid-column: 1 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG pet definition, reused via <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="grapeBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8577F0"/>
+      <stop offset="1" stop-color="#6C5CE7"/>
+    </linearGradient>
+    <g id="pip">
+      <path d="M60 8 C30 8 18 34 18 62 L18 108 C18 114 24 116 28 112 L36 104
+               C39 101 44 101 47 104 L54 111 C57 114 63 114 66 111 L73 104
+               C76 101 81 101 84 104 L92 112 C96 116 102 114 102 108 L102 62
+               C102 34 90 8 60 8 Z" fill="url(#grapeBody)"/>
+      <path d="M60 8 C40 8 28 24 24 46 C34 30 46 24 60 24 C74 24 86 30 96 46
+               C92 24 80 8 60 8 Z" fill="#9C90F5" opacity="0.7"/>
+      <ellipse cx="47" cy="60" rx="11" ry="13" fill="#fff"/>
+      <ellipse cx="73" cy="60" rx="11" ry="13" fill="#fff"/>
+      <circle cx="49" cy="63" r="5.4" fill="#2B2540"/>
+      <circle cx="75" cy="63" r="5.4" fill="#2B2540"/>
+      <circle cx="47" cy="60" r="1.8" fill="#fff"/>
+      <circle cx="73" cy="60" r="1.8" fill="#fff"/>
+      <ellipse cx="38" cy="80" rx="7" ry="4.5" fill="#FF9FB0" opacity="0.75"/>
+      <ellipse cx="82" cy="80" rx="7" ry="4.5" fill="#FF9FB0" opacity="0.75"/>
+      <path d="M54 80 Q60 86 66 80" stroke="#2B2540" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="desk">
+  <div class="pet-stage">
+    <svg class="pet" id="deskPet" viewBox="0 0 120 130" role="button" tabindex="0"
+         aria-label="Pip, your pet — right-click to open settings">
+      <use href="#pip"/>
+    </svg>
+    <div class="hint" id="hint">
+      <span class="mouse">🖱️</span> <b>Right-click</b> Pip to open settings
+    </div>
+  </div>
+</div>
+
+<!-- right-click context menu -->
+<div class="menu" id="menu" role="menu" aria-label="Pet menu">
+  <button role="menuitem" data-act="settings"><span class="ico">⚙️</span> Settings…</button>
+  <button role="menuitem" data-act="hide"><span class="ico">🌙</span> Hide Pip</button>
+  <div class="sep"></div>
+  <button role="menuitem" class="danger" data-act="quit"><span class="ico">⏻</span> Quit</button>
+</div>
+
+<!-- settings device -->
+<div class="scrim" id="scrim">
+  <div class="device" role="dialog" aria-modal="true" aria-label="Pet settings">
+    <div class="titlebar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <span class="wordmark">Pip · Settings</span>
+      <button class="close" id="closeBtn" aria-label="Close settings">✕</button>
+    </div>
+
+    <div class="screen">
+      <svg class="screen-pet" id="screenPet" viewBox="0 0 120 130" aria-hidden="true">
+        <use href="#pip"/>
+      </svg>
+      <div class="readout">SIZE <b id="scaleReadout">1.2×</b></div>
+    </div>
+
+    <div class="panel">
+      <!-- size -->
+      <div class="field">
+        <div class="label">Size <span class="val" id="sizeVal">1.2×</span></div>
+        <div class="slider-row">
+          <span class="cap">🐣</span>
+          <input type="range" id="size" min="0.3" max="4" step="0.1" value="1.2"
+                 aria-label="Pet size" />
+          <span class="cap">🦖</span>
+        </div>
+      </div>
+
+      <!-- volume -->
+      <div class="field">
+        <div class="label">Volume <span class="val" id="volVal">70%</span></div>
+        <div class="slider-row">
+          <span class="cap" id="volIcon">🔊</span>
+          <input type="range" id="vol" min="0" max="100" step="1" value="70"
+                 aria-label="Volume" />
+          <span class="cap">📢</span>
+        </div>
+      </div>
+
+      <div class="rule"></div>
+      <div class="label" style="margin-bottom:14px;">Sounds</div>
+
+      <!-- permission -->
+      <div class="snd">
+        <div class="name"><span class="chip perm"></span> Permission</div>
+        <div class="select" data-slot="perm" data-default="chime"></div>
+        <button class="test" data-slot="perm" aria-label="Test permission sound">▶</button>
+      </div>
+
+      <!-- done -->
+      <div class="snd">
+        <div class="name"><span class="chip done"></span> Task done</div>
+        <div class="select" data-slot="done" data-default="ding"></div>
+        <button class="test" data-slot="done" aria-label="Test task-done sound">▶</button>
+      </div>
+
+      <!-- error -->
+      <div class="snd">
+        <div class="name"><span class="chip err"></span> Error</div>
+        <div class="select" data-slot="err" data-default="buzz"></div>
+        <button class="test" data-slot="err" aria-label="Test error sound">▶</button>
+      </div>
+
+      <div class="foot">
+        <span class="note">Saved automatically</span>
+        <button class="primary" id="doneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="filePicker" accept="audio/wav,audio/x-wav,audio/aiff,.wav,.aif,.aiff" style="display:none" />
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // ---- audio (WebAudio synth mirrors SoundPlayer's tone approach) ----
+  let ac;
+  const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
+  let masterVol = 0.7;
+
+  function tone(freq, start, dur, type = "sine", gain = 0.5) {
+    const c = ctx();
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(c.destination);
+    const t0 = c.currentTime + start;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain * masterVol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+
+  // preset id -> synth recipe
+  const PRESETS = {
+    ding:  { label: "Ding",  play: () => { tone(660,0,0.12); tone(880,0.09,0.20); } },
+    chime: { label: "Chime", play: () => { tone(784,0,0.14); tone(988,0.11,0.14); tone(1319,0.22,0.24); } },
+    beep:  { label: "Beep",  play: () => { tone(990,0,0.09,"square",0.3); tone(990,0.14,0.09,"square",0.3); } },
+    coin:  { label: "Coin",  play: () => { tone(988,0,0.07,"square",0.32); tone(1319,0.07,0.34,"square",0.32); } },
+    buzz:  { label: "Buzz",  play: () => { tone(220,0,0.16,"sawtooth",0.35); tone(180,0.14,0.22,"sawtooth",0.35); } },
+    none:  { label: "None",  play: () => {} },
+  };
+  const PRESET_ORDER = ["ding", "chime", "beep", "coin", "buzz", "none"];
+
+  // per-slot selection: {kind:'preset', id} | {kind:'file', name, buffer}
+  const slots = {};
+
+  // ---- build a custom select for each slot ----
+  function buildSelect(el) {
+    const slot = el.dataset.slot;
+    slots[slot] = { kind: "preset", id: el.dataset.default };
+
+    el.innerHTML = `
+      <button class="trigger" aria-haspopup="listbox" aria-expanded="false">
+        <span class="cur"></span>
+        <span class="clear" role="button" aria-label="Reset to preset" hidden>✕</span>
+        <span class="caret">▼</span>
+      </button>
+      <div class="options" role="listbox">
+        ${PRESET_ORDER.map(id => `
+          <button role="option" data-id="${id}">${PRESETS[id].label}<span class="tick" hidden>✓</span></button>
+        `).join("")}
+        <div class="sep"></div>
+        <button class="upload" data-upload="1">⬆︎ Choose file… <span style="margin-left:auto;opacity:.6;font-size:11px">.wav</span></button>
+      </div>`;
+
+    const trigger = $(".trigger", el);
+    const cur = $(".cur", el);
+    const clear = $(".clear", el);
+    const opts = $(".options", el);
+
+    function render() {
+      const sel = slots[slot];
+      if (sel.kind === "file") {
+        cur.innerHTML = `<span class="file-tag">🎵 ${sel.name}</span>`;
+        clear.hidden = false;
+      } else {
+        cur.textContent = PRESETS[sel.id].label;
+        clear.hidden = true;
+      }
+      $$(".options button[data-id]", el).forEach(b => {
+        const on = sel.kind === "preset" && b.dataset.id === sel.id;
+        $(".tick", b).hidden = !on;
+      });
+    }
+
+    trigger.addEventListener("click", (e) => {
+      if (e.target === clear) {
+        slots[slot] = { kind: "preset", id: el.dataset.default };
+        render();
+        toast(`${slotName(slot)} reset to <b>${PRESETS[el.dataset.default].label}</b>`);
+        return;
+      }
+      closeAllSelects(el);
+      el.classList.toggle("open");
+      trigger.setAttribute("aria-expanded", el.classList.contains("open"));
+    });
+
+    opts.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.upload) {
+        pickFile(slot, render);
+      } else {
+        slots[slot] = { kind: "preset", id: b.dataset.id };
+        PRESETS[b.dataset.id].play();
+        render();
+        toast(`${slotName(slot)} → <b>${PRESETS[b.dataset.id].label}</b>`);
+      }
+      el.classList.remove("open");
+      trigger.setAttribute("aria-expanded", "false");
+    });
+
+    render();
+  }
+
+  function closeAllSelects(except) {
+    $$(".select.open").forEach(s => { if (s !== except) { s.classList.remove("open"); $(".trigger", s)?.setAttribute("aria-expanded", "false"); } });
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest(".select")) closeAllSelects(); });
+
+  const slotName = (s) => ({ perm: "Permission", done: "Task done", err: "Error" }[s]);
+
+  // ---- file upload ----
+  let pendingSlot = null, pendingRender = null;
+  const filePicker = $("#filePicker");
+  function pickFile(slot, render) { pendingSlot = slot; pendingRender = render; filePicker.click(); }
+  filePicker.addEventListener("change", async () => {
+    const f = filePicker.files[0];
+    if (!f || !pendingSlot) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const audioBuf = await ctx().decodeAudioData(buf);
+      slots[pendingSlot] = { kind: "file", name: f.name, buffer: audioBuf };
+      pendingRender();
+      playSlot(pendingSlot);
+      toast(`Loaded <b>${f.name}</b> for ${slotName(pendingSlot)}`);
+    } catch (err) {
+      toast(`⚠︎ Couldn't read that file — WAV only`);
+    }
+    filePicker.value = "";
+    pendingSlot = pendingRender = null;
+  });
+
+  function playSlot(slot) {
+    const sel = slots[slot];
+    if (!sel) return;
+    if (sel.kind === "preset") { PRESETS[sel.id].play(); return; }
+    const c = ctx();
+    const src = c.createBufferSource();
+    const g = c.createGain();
+    g.gain.value = masterVol;
+    src.buffer = sel.buffer; src.connect(g); g.connect(c.destination); src.start();
+  }
+
+  $$(".select").forEach(buildSelect);
+
+  // ---- test buttons + pet reactions ----
+  const screenPet = $("#screenPet");
+  function react(kind) {
+    screenPet.classList.remove("happy", "alert");
+    void screenPet.offsetWidth; // reflow to restart animation
+    if (kind === "done") screenPet.classList.add("happy");
+    if (kind === "perm" || kind === "err") screenPet.classList.add("alert");
+  }
+  $$(".test").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const slot = btn.dataset.slot;
+      playSlot(slot);
+      react(slot);
+      btn.classList.add("playing");
+      setTimeout(() => btn.classList.remove("playing"), 180);
+    });
+  });
+
+  // ---- sliders ----
+  const size = $("#size"), sizeVal = $("#sizeVal"), scaleReadout = $("#scaleReadout");
+  const vol = $("#vol"), volVal = $("#volVal"), volIcon = $("#volIcon");
+
+  function fill(input) {
+    const pct = (input.value - input.min) / (input.max - input.min) * 100;
+    input.style.setProperty("--fill", pct + "%");
+  }
+  // map true scale (0.3..4) -> gentle visual scale that stays in the screen
+  function visualScale(v) { return 0.5 + (Math.log(v) - Math.log(0.3)) / (Math.log(4) - Math.log(0.3)) * 0.95; }
+
+  function updateSize() {
+    const v = parseFloat(size.value);
+    const txt = v.toFixed(1) + "×";
+    sizeVal.textContent = txt; scaleReadout.textContent = txt;
+    screenPet.style.setProperty("--pet-scale", visualScale(v).toFixed(3));
+    fill(size);
+  }
+  function updateVol() {
+    const v = parseInt(vol.value, 10);
+    masterVol = v / 100;
+    volVal.textContent = v + "%";
+    volIcon.textContent = v === 0 ? "🔇" : v < 45 ? "🔉" : "🔊";
+    fill(vol);
+  }
+  size.addEventListener("input", updateSize);
+  vol.addEventListener("input", updateVol);
+  updateSize(); updateVol();
+
+  // ---- context menu + open/close ----
+  const menu = $("#menu"), scrim = $("#scrim"), deskPet = $("#deskPet"), hint = $("#hint");
+
+  function openMenu(x, y) {
+    menu.classList.add("open");
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+    menu.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+  }
+  function closeMenu() { menu.classList.remove("open"); }
+
+  deskPet.addEventListener("contextmenu", (e) => { e.preventDefault(); openMenu(e.clientX, e.clientY); });
+  deskPet.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = deskPet.getBoundingClientRect(); openMenu(r.right - 10, r.bottom - 10); }
+  });
+  // convenience for the mockup: also open on left-click
+  deskPet.addEventListener("click", (e) => { const r = deskPet.getBoundingClientRect(); openMenu(r.right - 10, r.bottom - 10); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#menu") && !e.target.closest("#deskPet")) closeMenu(); });
+  document.addEventListener("contextmenu", (e) => { if (!e.target.closest("#deskPet")) closeMenu(); });
+
+  menu.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    closeMenu();
+    const act = b.dataset.act;
+    if (act === "settings") openSettings();
+    if (act === "hide") toast("Pip hidden — bring back from the tray");
+    if (act === "quit") toast("Quitting… (mockup)");
+  });
+
+  function openSettings() { ctx().resume?.(); scrim.classList.add("open"); }
+  function closeSettings() { scrim.classList.remove("open"); }
+  $("#closeBtn").addEventListener("click", closeSettings);
+  $("#doneBtn").addEventListener("click", () => { closeSettings(); toast("Settings saved ✓"); });
+  scrim.addEventListener("click", (e) => { if (e.target === scrim) closeSettings(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSettings(); closeMenu(); } });
+
+  // ---- toast ----
+  let toastTimer;
+  const toastEl = $("#toast");
+  function toast(html) {
+    toastEl.innerHTML = html;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  // gentle nudge to try right-click
+  setTimeout(() => { hint.style.opacity = "0.55"; }, 6000);
+})();
+</script>
+</body>
+</html>

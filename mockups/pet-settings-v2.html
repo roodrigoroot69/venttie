@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pet Assistant — Ajustes v2 (propuesta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #211E2E;
+    --shell: #FBEFD8;
+    --shell-hi: #FFF7E7;
+    --shell-lo: #F4E6C9;
+    --shell-edge: #E7C79C;
+    --shell-line: #ECDCBC;
+    --screen: #E7F1E6;
+    --screen-edge: #C6DCC7;
+    --ink: #40374A;
+    --ink-soft: #8A7F97;
+    --tangerine: #FF784E;
+    --tangerine-deep: #E85F36;
+    --grape: #6C5CE7;
+    --grape-deep: #574BC2;
+    --grape-soft: #B7AEF0;
+    --mint: #37C98B;
+    --danger: #FF5D6C;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Nunito", system-ui, sans-serif;
+    color: var(--ink);
+    background: #141220;
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+  }
+
+  .caption {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    font-family: "DM Mono", monospace; font-size: 12px; letter-spacing: 0.08em;
+    color: #8f86a8;
+  }
+
+  /* ===== simulated app windows (settings 440×720, picker 440×380) ===== */
+  .stage {
+    display: flex; align-items: flex-start; justify-content: center;
+    gap: 28px; flex-wrap: wrap; padding: 40px 20px;
+  }
+  .window {
+    width: 440px; height: 720px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column;
+  }
+  .window.picker { height: 380px; }
+  .window.picker[hidden] { display: none; }
+  .os-titlebar {
+    height: 28px; flex: none;
+    background: #2a2735;
+    display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    font-family: "DM Mono", monospace; font-size: 11px; color: #7d7590;
+  }
+  .os-titlebar i { width: 11px; height: 11px; border-radius: 50%; display: block; opacity: 0.85; }
+  .os-titlebar i:nth-child(1) { background: #ff5f57; }
+  .os-titlebar i:nth-child(2) { background: #febc2e; }
+  .os-titlebar i:nth-child(3) { background: #28c840; }
+  .os-titlebar span { margin: 0 auto; }
+
+  /* ===== the desk: dark backdrop the device sits on ===== */
+  .desk {
+    flex: 1;
+    background:
+      radial-gradient(420px 260px at 82% -6%, #34304a 0%, transparent 62%),
+      radial-gradient(340px 240px at 6% 106%, #2f2842 0%, transparent 58%),
+      var(--bg);
+    position: relative;
+    display: grid; place-items: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .desk::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.045) 1.4px, transparent 1.4px);
+    background-size: 26px 26px;
+    pointer-events: none;
+  }
+
+  /* ===== the device ===== */
+  .device {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(180deg, var(--shell-hi) 0%, var(--shell) 42%, var(--shell-lo) 100%);
+    border: 2px solid var(--shell-edge);
+    border-radius: 28px;
+    padding: 14px 16px 18px;
+    box-shadow:
+      0 24px 50px rgba(0,0,0,0.5),
+      inset 0 2px 0 #fff,
+      inset 0 -6px 14px rgba(190,150,95,0.25);
+  }
+
+  /* console titlebar */
+  .titlebar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 2px 4px 12px;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; box-shadow: inset 0 -1px 1px rgba(0,0,0,0.18); }
+  .dots i:nth-child(1) { background: var(--danger); }
+  .dots i:nth-child(2) { background: #FFC24B; }
+  .dots i:nth-child(3) { background: var(--mint); }
+  .wordmark {
+    margin-left: 4px;
+    font-family: "DM Mono", monospace;
+    font-size: 12px; letter-spacing: 0.22em;
+    color: var(--ink-soft); text-transform: uppercase;
+  }
+  .close {
+    all: unset; cursor: pointer; margin-left: auto;
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border-radius: 9px; color: var(--ink-soft); font-size: 17px;
+    border: 1.5px solid transparent;
+  }
+  .close:hover { background: #fff; color: var(--ink); border-color: var(--shell-line); }
+
+  /* screen */
+  .screen {
+    position: relative;
+    height: 148px;
+    border-radius: 20px;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 3px, rgba(140,180,140,0.10) 3px 4px),
+      radial-gradient(120% 100% at 50% 0%, #F1F8EF 0%, var(--screen) 70%);
+    border: 2px solid var(--screen-edge);
+    box-shadow: inset 0 3px 10px rgba(90,130,90,0.22), inset 0 -2px 0 #fff;
+    overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .screen::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(120deg, rgba(255,255,255,0.35) 0%, transparent 42%);
+    pointer-events: none;
+  }
+  .screen-pet {
+    width: 92px; height: 100px;
+    transform: scale(var(--pet-scale, 1));
+    transition: transform 0.12s ease-out;
+    animation: bob 3.4s ease-in-out infinite;
+    transform-origin: 50% 88%;
+    z-index: 1;
+  }
+  .screen-pet svg, .screen-pet img {
+    width: 100%; height: 100%; display: block; object-fit: contain;
+  }
+  .screen-pet [hidden] { display: none; }
+  @keyframes bob {
+    0%, 100% { translate: 0 0; rotate: -1deg; }
+    50%      { translate: 0 -8px; rotate: 1deg; }
+  }
+  .screen-pet.happy { animation: happy 0.6s ease; }
+  .screen-pet.alert { animation: alert 0.5s ease; }
+  @keyframes happy {
+    0% { transform: scale(var(--pet-scale,1)); }
+    30% { transform: scale(calc(var(--pet-scale,1) * 1.18)) translateY(-10px); }
+    60% { transform: scale(calc(var(--pet-scale,1) * 0.94)); }
+    100% { transform: scale(var(--pet-scale,1)); }
+  }
+  @keyframes alert {
+    0%,100% { transform: scale(var(--pet-scale,1)) translateX(0); }
+    20% { transform: scale(var(--pet-scale,1)) translateX(-6px) rotate(-4deg); }
+    40% { transform: scale(var(--pet-scale,1)) translateX(6px) rotate(4deg); }
+    60% { transform: scale(var(--pet-scale,1)) translateX(-4px) rotate(-2deg); }
+    80% { transform: scale(var(--pet-scale,1)) translateX(4px); }
+  }
+  .readout {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    font-family: "DM Mono", monospace;
+    font-size: 12px; letter-spacing: 0.14em;
+    color: #6E8B6E;
+    background: rgba(255,255,255,0.55);
+    padding: 3px 12px; border-radius: 999px;
+    z-index: 2; white-space: nowrap;
+  }
+  .readout b { color: #3f6b3f; }
+
+  /* controls */
+  .panel { padding: 14px 4px 0; }
+
+  .label {
+    font-family: "DM Mono", monospace;
+    font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .label .val {
+    margin-left: auto;
+    font-family: "Fredoka", sans-serif;
+    font-weight: 600; font-size: 15px; letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .field { margin-bottom: 12px; }
+
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-row .cap { font-size: 15px; width: 20px; text-align: center; color: var(--ink-soft); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 12px; margin: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--grape) var(--fill, 40%), #EBDFC4 var(--fill, 40%));
+    border: 1.5px solid var(--shell-edge);
+    box-shadow: inset 0 1px 3px rgba(120,90,40,0.2);
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 20%, var(--tangerine) 55%, var(--tangerine-deep) 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 4px 8px rgba(200,80,40,0.45);
+    cursor: grab;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 20%, var(--tangerine) 55%, var(--tangerine-deep) 100%);
+    border: 2px solid #fff; box-shadow: 0 4px 8px rgba(200,80,40,0.45); cursor: grab;
+  }
+  input[type="range"]:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 3px; }
+
+  .rule { height: 2px; background: var(--shell-line); border-radius: 2px; margin: 2px 0 12px; }
+
+  /* mascota trigger (opens the picker window) */
+  .mascota-btn {
+    all: unset; box-sizing: border-box; width: 100%;
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 11px;
+    background: #fff;
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 11px;
+    font-family: "Nunito", sans-serif; font-weight: 700; font-size: 13.5px;
+    color: var(--ink); cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(210,180,120,0.25);
+  }
+  .mascota-btn:hover { border-color: var(--tangerine); }
+  .mascota-btn:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 2px; }
+  .mascota-btn .cur { flex: 1; color: var(--grape-deep); }
+  .mascota-btn .caret { color: var(--ink-soft); font-size: 13px; }
+
+  /* picker window: character tiles */
+  .pick-sub {
+    font-size: 12.5px; color: var(--ink-soft); font-weight: 700;
+    padding: 0 4px 12px;
+  }
+  .tiles { display: flex; gap: 14px; padding: 0 2px; }
+  .tile {
+    all: unset; box-sizing: border-box; cursor: pointer;
+    width: 128px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 14px 12px 12px;
+    background: #fff;
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 16px;
+    box-shadow: inset 0 -2px 0 rgba(210,180,120,0.25);
+    transition: transform 0.08s ease, border-color 0.08s ease;
+  }
+  .tile:hover { border-color: var(--tangerine); transform: translateY(-2px); }
+  .tile:active { transform: translateY(2px); }
+  .tile:focus-visible { outline: 3px solid var(--grape-soft); outline-offset: 2px; }
+  .tile.selected {
+    border: 2.5px solid var(--grape);
+    background: #F3F0FF;
+  }
+  .tile svg, .tile img { width: 84px; height: 84px; object-fit: contain; display: block; }
+  .tile .tname {
+    font-weight: 800; font-size: 14px; color: var(--ink);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .tile.selected .tname { color: var(--grape-deep); }
+  .tile .tick { color: var(--mint); font-weight: 800; display: none; }
+  .tile.selected .tick { display: inline; }
+
+  /* sound rows */
+  .snd {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .snd .name {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 800; font-size: 13.5px; color: var(--ink);
+  }
+  .snd .name .chip { width: 9px; height: 9px; border-radius: 50%; }
+  .snd .name .chip.perm { background: var(--tangerine); }
+  .snd .name .chip.done { background: var(--mint); }
+  .snd .name .chip.err  { background: var(--danger); }
+
+  .select { position: relative; }
+  .select > .trigger {
+    all: unset; box-sizing: border-box; width: 100%;
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 11px;
+    background: #fff;
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 11px;
+    font-family: "Nunito", sans-serif; font-weight: 700; font-size: 13.5px;
+    color: var(--ink); cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(210,180,120,0.25);
+  }
+  .select > .trigger:hover { border-color: var(--tangerine); }
+  .select > .trigger .cur { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .select > .trigger .caret { color: var(--ink-soft); font-size: 11px; transition: transform 0.15s ease; }
+  .select.open > .trigger .caret { transform: rotate(180deg); }
+  .select > .trigger .clear { color: var(--ink-soft); font-size: 15px; line-height: 1; padding: 0 2px; border-radius: 5px; }
+  .select > .trigger .clear:hover { color: var(--danger); background: #FFE7E9; }
+  .select .file-tag { color: var(--grape-deep); }
+
+  .options {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10;
+    background: var(--shell);
+    border: 1.5px solid var(--shell-edge);
+    border-radius: 12px; padding: 6px;
+    box-shadow: 0 18px 34px rgba(60,40,10,0.3);
+    display: none;
+  }
+  .select.open .options { display: block; animation: pop 0.13s ease-out; }
+  @keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .options button {
+    all: unset; box-sizing: border-box;
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 8px 10px; border-radius: 8px;
+    font-weight: 700; font-size: 13.5px; color: var(--ink); cursor: pointer;
+  }
+  .options button:hover { background: var(--tangerine); color: #fff; }
+  .options button .tick { margin-left: auto; color: var(--mint); font-weight: 800; }
+  .options button:hover .tick { color: #fff; }
+  .options .sep { height: 1.5px; background: var(--shell-line); margin: 5px 3px; }
+  .options .upload { color: var(--grape-deep); }
+  .options .upload:hover { background: var(--grape); color: #fff; }
+
+  .test {
+    all: unset; cursor: pointer;
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #fff 0%, #FFE9DC 100%);
+    border: 1.5px solid var(--tangerine);
+    color: var(--tangerine-deep);
+    box-shadow: 0 4px 0 var(--tangerine-deep), inset 0 1px 0 #fff;
+    font-size: 15px;
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+  }
+  .test:hover { background: linear-gradient(180deg, #fff, #FFDCC9); }
+  .test:active, .test.playing { transform: translateY(4px); box-shadow: 0 0 0 var(--tangerine-deep), inset 0 1px 0 #fff; }
+
+  .warn {
+    grid-column: 1 / -1;
+    font-size: 11.5px; font-weight: 700; color: var(--danger);
+    padding-left: 17px; margin-top: -4px;
+  }
+
+  /* footer */
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 0 2px; }
+  .foot .note { font-family: "DM Mono", monospace; font-size: 11px; color: var(--ink-soft); }
+  .primary {
+    all: unset; cursor: pointer; margin-left: auto;
+    font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--grape) 0%, var(--grape-deep) 100%);
+    padding: 11px 26px; border-radius: 13px;
+    box-shadow: 0 5px 0 #453a9e, inset 0 1px 0 rgba(255,255,255,0.4);
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+  }
+  .primary:hover { filter: brightness(1.05); }
+  .primary:active { transform: translateY(4px); box-shadow: 0 1px 0 #453a9e; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="caption">Propuesta v2 — ventanas de Ajustes (440×720) y Mascota (440×380) tal como se verían en la app</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="grapeBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8577F0"/>
+      <stop offset="1" stop-color="#6C5CE7"/>
+    </linearGradient>
+    <g id="pip">
+      <path d="M60 8 C30 8 18 34 18 62 L18 108 C18 114 24 116 28 112 L36 104
+               C39 101 44 101 47 104 L54 111 C57 114 63 114 66 111 L73 104
+               C76 101 81 101 84 104 L92 112 C96 116 102 114 102 108 L102 62
+               C102 34 90 8 60 8 Z" fill="url(#grapeBody)"/>
+      <path d="M60 8 C40 8 28 24 24 46 C34 30 46 24 60 24 C74 24 86 30 96 46
+               C92 24 80 8 60 8 Z" fill="#9C90F5" opacity="0.7"/>
+      <ellipse cx="47" cy="60" rx="11" ry="13" fill="#fff"/>
+      <ellipse cx="73" cy="60" rx="11" ry="13" fill="#fff"/>
+      <circle cx="49" cy="63" r="5.4" fill="#2B2540"/>
+      <circle cx="75" cy="63" r="5.4" fill="#2B2540"/>
+      <circle cx="47" cy="60" r="1.8" fill="#fff"/>
+      <circle cx="73" cy="60" r="1.8" fill="#fff"/>
+      <ellipse cx="38" cy="80" rx="7" ry="4.5" fill="#FF9FB0" opacity="0.75"/>
+      <ellipse cx="82" cy="80" rx="7" ry="4.5" fill="#FF9FB0" opacity="0.75"/>
+      <path d="M54 80 Q60 86 66 80" stroke="#2B2540" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="stage">
+<div class="window">
+  <div class="os-titlebar"><i></i><i></i><i></i><span>Ajustes — Pet Assistant</span></div>
+  <div class="desk">
+    <div class="device" role="dialog" aria-label="Ajustes de Pip">
+      <div class="titlebar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span class="wordmark">Pip · Ajustes</span>
+        <button class="close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="screen">
+        <div class="screen-pet" id="screenPet" aria-hidden="true">
+          <svg id="screenPetSvg" viewBox="0 0 120 130"><use href="#pip"/></svg>
+          <img id="screenPetImg" src="../src/main/resources/pets/corgi/idle.png" alt="" hidden />
+        </div>
+        <div class="readout">TAMAÑO <b id="scaleReadout">1.2×</b></div>
+      </div>
+
+      <div class="panel">
+        <!-- mascota -->
+        <div class="field">
+          <div class="label">Mascota</div>
+          <button class="mascota-btn" id="mascotaBtn" aria-haspopup="dialog">
+            <span>🐾</span><span class="cur" id="mascotaName">Blob</span><span class="caret">▸</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <div class="label">Tamaño <span class="val" id="sizeVal">1.2×</span></div>
+          <div class="slider-row">
+            <span class="cap">🐣</span>
+            <input type="range" id="size" min="0.3" max="4" step="0.1" value="1.2" aria-label="Tamaño" />
+            <span class="cap">🦖</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label">Volumen <span class="val" id="volVal">70%</span></div>
+          <div class="slider-row">
+            <span class="cap" id="volIcon">🔊</span>
+            <input type="range" id="vol" min="0" max="100" step="1" value="70" aria-label="Volumen" />
+            <span class="cap">📢</span>
+          </div>
+        </div>
+
+        <div class="rule"></div>
+        <div class="label" style="margin-bottom:12px;">Sonidos</div>
+
+        <div class="snd">
+          <div class="name"><span class="chip perm"></span> Permiso</div>
+          <div class="select" data-slot="perm" data-default="chime"></div>
+          <button class="test" data-slot="perm" aria-label="Probar sonido de permiso">▶</button>
+        </div>
+
+        <div class="snd">
+          <div class="name"><span class="chip done"></span> Tarea lista</div>
+          <div class="select" data-slot="done" data-default="ding"></div>
+          <button class="test" data-slot="done" aria-label="Probar sonido de tarea lista">▶</button>
+        </div>
+
+        <div class="snd">
+          <div class="name"><span class="chip err"></span> Error</div>
+          <div class="select" data-slot="err" data-default="buzz"></div>
+          <button class="test" data-slot="err" aria-label="Probar sonido de error">▶</button>
+        </div>
+
+        <div class="foot">
+          <span class="note">SE GUARDA SOLO ✓</span>
+          <button class="primary" id="doneBtn">Listo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- pet picker window (opens from the Mascota control) -->
+<div class="window picker" id="pickerWindow" hidden>
+  <div class="os-titlebar"><i></i><i></i><i></i><span>Pip · Mascota</span></div>
+  <div class="desk">
+    <div class="device" role="dialog" aria-label="Elegir mascota">
+      <div class="titlebar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span class="wordmark">Pip · Mascota</span>
+        <button class="close" id="pickerClose" aria-label="Cerrar selector">✕</button>
+      </div>
+
+      <div class="pick-sub">Toca una para cambiar de compañero — cambia en vivo</div>
+
+      <div class="tiles" role="listbox" aria-label="Mascotas">
+        <button class="tile selected" role="option" data-char="blob">
+          <svg viewBox="0 0 120 130" aria-hidden="true"><use href="#pip"/></svg>
+          <span class="tname"><span class="tick">✓</span>Blob</span>
+        </button>
+        <button class="tile" role="option" data-char="corgi">
+          <img src="../src/main/resources/pets/corgi/idle.png" alt="" />
+          <span class="tname"><span class="tick">✓</span>Corgi</span>
+        </button>
+      </div>
+
+      <div class="foot">
+        <span class="note">CAMBIA EN VIVO ✓</span>
+        <button class="primary" id="pickerDone">Listo</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /stage -->
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  let ac;
+  const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
+  let masterVol = 0.7;
+
+  function tone(freq, start, dur, type = "sine", gain = 0.5) {
+    const c = ctx();
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(c.destination);
+    const t0 = c.currentTime + start;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain * masterVol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+
+  const PRESETS = {
+    ding:  { label: "Ding",  play: () => { tone(660,0,0.12); tone(880,0.09,0.20); } },
+    chime: { label: "Chime", play: () => { tone(784,0,0.14); tone(988,0.11,0.14); tone(1319,0.22,0.24); } },
+    beep:  { label: "Beep",  play: () => { tone(990,0,0.09,"square",0.3); tone(990,0.14,0.09,"square",0.3); } },
+    coin:  { label: "Coin",  play: () => { tone(988,0,0.07,"square",0.32); tone(1319,0.07,0.34,"square",0.32); } },
+    buzz:  { label: "Buzz",  play: () => { tone(220,0,0.16,"sawtooth",0.35); tone(180,0.14,0.22,"sawtooth",0.35); } },
+    none:  { label: "None",  play: () => {} },
+  };
+  const PRESET_ORDER = ["ding", "chime", "beep", "coin", "buzz", "none"];
+  const slots = {};
+
+  function buildSelect(el) {
+    const slot = el.dataset.slot;
+    slots[slot] = { kind: "preset", id: el.dataset.default };
+
+    el.innerHTML = `
+      <button class="trigger" aria-haspopup="listbox" aria-expanded="false">
+        <span class="cur"></span>
+        <span class="clear" role="button" aria-label="Volver al preset" hidden>✕</span>
+        <span class="caret">▼</span>
+      </button>
+      <div class="options" role="listbox">
+        ${PRESET_ORDER.map(id => `
+          <button role="option" data-id="${id}">${PRESETS[id].label}<span class="tick" hidden>✓</span></button>
+        `).join("")}
+        <div class="sep"></div>
+        <button class="upload" data-upload="1">⬆︎ Elegir archivo… <span style="margin-left:auto;opacity:.6;font-size:11px">.wav</span></button>
+      </div>`;
+
+    const trigger = $(".trigger", el), cur = $(".cur", el), clear = $(".clear", el), opts = $(".options", el);
+
+    function render() {
+      const sel = slots[slot];
+      if (sel.kind === "file") {
+        cur.innerHTML = `<span class="file-tag">🎵 ${sel.name}</span>`;
+        clear.hidden = false;
+      } else {
+        cur.textContent = PRESETS[sel.id].label;
+        clear.hidden = true;
+      }
+      $$(".options button[data-id]", el).forEach(b => {
+        $(".tick", b).hidden = !(sel.kind === "preset" && b.dataset.id === sel.id);
+      });
+    }
+
+    trigger.addEventListener("click", (e) => {
+      if (e.target === clear) {
+        slots[slot] = { kind: "preset", id: el.dataset.default };
+        render();
+        return;
+      }
+      closeAllSelects(el);
+      el.classList.toggle("open");
+      trigger.setAttribute("aria-expanded", el.classList.contains("open"));
+    });
+
+    opts.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.upload) {
+        slots[slot] = { kind: "file", name: "mi-sonido.wav" };
+      } else {
+        slots[slot] = { kind: "preset", id: b.dataset.id };
+        PRESETS[b.dataset.id].play();
+      }
+      render();
+      el.classList.remove("open");
+      trigger.setAttribute("aria-expanded", "false");
+    });
+
+    render();
+  }
+
+  function closeAllSelects(except) {
+    $$(".select.open").forEach(s => { if (s !== except) { s.classList.remove("open"); $(".trigger", s)?.setAttribute("aria-expanded", "false"); } });
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest(".select")) closeAllSelects(); });
+
+  $$(".select").forEach(buildSelect);
+
+  const screenPet = $("#screenPet");
+  function react(kind) {
+    screenPet.classList.remove("happy", "alert");
+    void screenPet.offsetWidth;
+    if (kind === "done") screenPet.classList.add("happy");
+    if (kind === "perm" || kind === "err") screenPet.classList.add("alert");
+  }
+  $$(".test").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const slot = btn.dataset.slot;
+      const sel = slots[slot];
+      if (sel.kind === "preset") PRESETS[sel.id].play();
+      react(slot);
+      btn.classList.add("playing");
+      setTimeout(() => btn.classList.remove("playing"), 180);
+    });
+  });
+
+  // ---- mascota / picker ----
+  const CHARACTERS = { blob: "Blob", corgi: "Corgi" };
+  const pickerWindow = $("#pickerWindow");
+  function setCharacter(id) {
+    $("#mascotaName").textContent = CHARACTERS[id];
+    $("#screenPetSvg").hidden = id !== "blob";
+    $("#screenPetImg").hidden = id !== "corgi";
+    $$(".tile").forEach(t => t.classList.toggle("selected", t.dataset.char === id));
+    react("done"); // little happy hop when the companion switches
+  }
+  $("#mascotaBtn").addEventListener("click", () => { pickerWindow.hidden = false; });
+  $("#pickerClose").addEventListener("click", () => { pickerWindow.hidden = true; });
+  $("#pickerDone").addEventListener("click", () => { pickerWindow.hidden = true; });
+  $$(".tile").forEach(t => t.addEventListener("click", () => setCharacter(t.dataset.char)));
+  if (location.hash === "#picker") pickerWindow.hidden = false;
+
+  const size = $("#size"), sizeVal = $("#sizeVal"), scaleReadout = $("#scaleReadout");
+  const vol = $("#vol"), volVal = $("#volVal"), volIcon = $("#volIcon");
+
+  function fill(input) {
+    const pct = (input.value - input.min) / (input.max - input.min) * 100;
+    input.style.setProperty("--fill", pct + "%");
+  }
+  function visualScale(v) { return 0.5 + (Math.log(v) - Math.log(0.3)) / (Math.log(4) - Math.log(0.3)) * 0.95; }
+
+  function updateSize() {
+    const v = parseFloat(size.value);
+    const txt = v.toFixed(1) + "×";
+    sizeVal.textContent = txt; scaleReadout.textContent = txt;
+    screenPet.style.setProperty("--pet-scale", visualScale(v).toFixed(3));
+    fill(size);
+  }
+  function updateVol() {
+    const v = parseInt(vol.value, 10);
+    masterVol = v / 100;
+    volVal.textContent = v + "%";
+    volIcon.textContent = v === 0 ? "🔇" : v < 45 ? "🔉" : "🔊";
+    fill(vol);
+  }
+  size.addEventListener("input", updateSize);
+  vol.addEventListener("input", updateVol);
+  updateSize(); updateVol();
+})();
+</script>
+</body>
+</html>
